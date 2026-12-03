@@ -1,0 +1,65 @@
+server:
+  port: 8080
+  request:
+    header:
+      forwarded:
+        strategy: framework        # behind ALB / CloudFront
+  reactive:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}       # set true behind HTTPS
+
+spring:
+  application:
+    name: gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+  security:
+    oauth2:
+      client:
+        registration:
+          idp:                                 # neutral id: works for the local auth-server and for Okta
+            client-id: ${IDP_CLIENT_ID:shop-gateway}
+            client-secret: ${IDP_CLIENT_SECRET:gateway-secret}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid, profile, email, groups, offline_access, catalog:read, order:read, order:write
+        provider:
+          idp:
+            issuer-uri: ${IDP_ISSUER:http://localhost:9000}
+  cloud:
+    gateway:
+      server:
+        webflux:                               # Gateway 4.3+/5.x; in older 4.x this level is spring.cloud.gateway
+          default-filters:
+            - TokenRelay=                      # attach the logged-in user's access token
+            - RemoveRequestHeader=Cookie       # never forward the browser session cookie
+          routes:
+            - id: catalog
+              uri: ${CATALOG_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/products/**
+            - id: orders
+              uri: ${ORDER_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/orders/**
+
+logging:
+  level:
+    root: INFO                                 # everything else stays quiet
+    com.shop.gateway.contoller: DEBUG                    # your classes: MeController, filters
+    org.springframework.security: DEBUG        # which filter ran, why a request was allowed or denied
+    org.springframework.cloud.gateway: DEBUG   # which route matched, which filters (TokenRelay) ran
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{30} - %msg%n"   # short readable format
+  # file:
+  #   name: logs/gateway.log                   # uncomment to also write to a file
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

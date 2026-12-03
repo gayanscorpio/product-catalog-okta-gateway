@@ -1,0 +1,25 @@
+# Java / Maven
+target/
+*.class
+*.log
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Node / React
+node_modules/
+frontend/build/
+frontend/dist/
+
+# Secrets and local config
+.env
+*.env
+application-local.yml
+
+# macOS
+.DS_Store

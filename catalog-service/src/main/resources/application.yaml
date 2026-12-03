@@ -1,0 +1,29 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: catalog-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/catalog_db
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:change-me}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none                 # schema is owned by Flyway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${IDP_ISSUER:http://localhost:9000}
+          audiences: ${IDP_AUDIENCE:api://default}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

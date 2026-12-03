@@ -1,0 +1,53 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/order_db
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:change-me}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none                 # schema is owned by Flyway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${IDP_ISSUER:http://localhost:9000}
+          audiences: ${IDP_AUDIENCE:api://default}
+      client:
+        registration:
+          catalog-client:               # service-to-service token (Client Credentials)
+            provider: idp
+            client-id: ${ORDER_SVC_CLIENT_ID:order-service}
+            client-secret: ${ORDER_SVC_CLIENT_SECRET:order-secret}
+            authorization-grant-type: client_credentials
+            scope: catalog:read, catalog:reserve
+        provider:
+          idp:
+            token-uri: ${IDP_TOKEN_URI:http://localhost:9000/oauth2/token}   # Okta: https://<domain>/oauth2/default/v1/token
+
+catalog:
+  url: ${CATALOG_URL:http://localhost:8081}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      catalog:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        ignore-exceptions:
+          - com.shop.order.port.OutOfStock
+          - com.shop.order.port.ProductNotFound
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
